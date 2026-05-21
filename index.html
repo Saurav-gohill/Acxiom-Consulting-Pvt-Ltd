@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Library Management System</title>
+  <style>
+    body { font-family: Arial; margin: 0; background: #f4f4f4; }
+    header { background: #2c3e50; color: white; padding: 15px; text-align: center; }
+    nav { background: #34495e; padding: 10px; text-align: center; }
+    nav button { margin: 5px; padding: 10px 15px; cursor: pointer; }
+    .container { width: 80%; margin: 20px auto; background: white; padding: 20px; }
+    input, select, textarea { width: 100%; padding: 8px; margin: 8px 0; }
+    .error { color: red; font-weight: bold; }
+    .success { color: green; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Library Management System</h1>
+</header>
+
+<div class="container" id="loginPage">
+  <h2>Login</h2>
+  <select id="role">
+    <option value="admin">Admin</option>
+    <option value="user">User</option>
+  </select>
+  <input type="text" id="username" placeholder="Enter Username">
+  <input type="password" id="password" placeholder="Enter Password">
+  <button onclick="login()">Login</button>
+  <p id="loginError" class="error"></p>
+</div>
+
+<div id="mainPage" style="display:none;">
+  <nav>
+    <button onclick="showPage('chart')">Chart</button>
+    <button id="maintenanceBtn" onclick="showPage('maintenance')">Maintenance</button>
+    <button onclick="showPage('transactions')">Transactions</button>
+    <button onclick="showPage('reports')">Reports</button>
+    <button onclick="logout()">Logout</button>
+  </nav>
+
+  <div class="container" id="content"></div>
+</div>
+
+<script>
+let currentRole = "";
+
+function login() {
+  let user = document.getElementById("username").value;
+  let pass = document.getElementById("password").value;
+  currentRole = document.getElementById("role").value;
+
+  if (user === "" || pass === "") {
+    document.getElementById("loginError").innerHTML = "Please enter username and password";
+    return;
+  }
+
+  document.getElementById("loginPage").style.display = "none";
+  document.getElementById("mainPage").style.display = "block";
+
+  if (currentRole === "user") {
+    document.getElementById("maintenanceBtn").style.display = "none";
+  }
+
+  showPage("chart");
+}
+
+function logout() {
+  location.reload();
+}
+
+function showPage(page) {
+  if (page === "chart") chart();
+  if (page === "maintenance") maintenance();
+  if (page === "transactions") transactions();
+  if (page === "reports") reports();
+}
+
+function chart() {
+  document.getElementById("content").innerHTML = `
+    <h2>Application Flow Chart</h2>
+    <ul>
+      <li>Login</li>
+      <li>Admin: Maintenance, Reports, Transactions</li>
+      <li>User: Reports, Transactions</li>
+      <li>Transactions: Book Available, Issue Book, Return Book, Pay Fine</li>
+      <li>Maintenance: Membership, Book, User Management</li>
+    </ul>
+  `;
+}
+
+function transactions() {
+  document.getElementById("content").innerHTML = `
+    <h2>Transactions</h2>
+    <button onclick="bookAvailable()">Book Available</button>
+    <button onclick="bookIssue()">Book Issue</button>
+    <button onclick="returnBook()">Return Book</button>
+  `;
+}
+
+function bookAvailable() {
+  document.getElementById("content").innerHTML = `
+    <h2>Book Available</h2>
+    <input type="text" id="searchText" placeholder="Enter Book Name">
+    <select id="searchDrop">
+      <option value="">Select Category</option>
+      <option>Programming</option>
+      <option>Database</option>
+      <option>Networking</option>
+    </select>
+    <button onclick="searchBook()">Search</button>
+    <p id="msg" class="error"></p>
+    <div id="result"></div>
+  `;
+}
+
+function searchBook() {
+  let text = document.getElementById("searchText").value;
+  let drop = document.getElementById("searchDrop").value;
+
+  if (text === "" && drop === "") {
+    document.getElementById("msg").innerHTML = "Please enter book name or select category";
+    return;
+  }
+
+  document.getElementById("result").innerHTML = `
+    <table>
+      <tr>
+        <th>Book Name</th>
+        <th>Author</th>
+        <th>Status</th>
+        <th>Select</th>
+      </tr>
+      <tr>
+        <td>JavaScript Basics</td>
+        <td>John Smith</td>
+        <td>Available</td>
+        <td><input type="radio" name="book"></td>
+      </tr>
+      <tr>
+        <td>DBMS</td>
+        <td>Korth</td>
+        <td>Available</td>
+        <td><input type="radio" name="book"></td>
+      </tr>
+    </table>
+  `;
+}
+
+function bookIssue() {
+  let today = new Date().toISOString().split("T")[0];
+  let returnDate = new Date();
+  returnDate.setDate(returnDate.getDate() + 15);
+  let rDate = returnDate.toISOString().split("T")[0];
+
+  document.getElementById("content").innerHTML = `
+    <h2>Book Issue</h2>
+    <input type="text" id="bookName" placeholder="Book Name" onkeyup="fillAuthor()">
+    <input type="text" id="authorName" placeholder="Author Name" readonly>
+    <label>Issue Date</label>
+    <input type="date" id="issueDate" min="${today}" value="${today}">
+    <label>Return Date</label>
+    <input type="date" id="returnDate" value="${rDate}">
+    <textarea id="remarks" placeholder="Remarks Optional"></textarea>
+    <button onclick="submitIssue()">Confirm</button>
+    <p id="msg" class="error"></p>
+  `;
+}
+
+function fillAuthor() {
+  document.getElementById("authorName").value = "Auto Populated Author";
+}
+
+function submitIssue() {
+  let book = document.getElementById("bookName").value;
+  let issueDate = document.getElementById("issueDate").value;
+  let returnDate = document.getElementById("returnDate").value;
+
+  let issue = new Date(issueDate);
+  let ret = new Date(returnDate);
+  let maxDate = new Date(issueDate);
+  maxDate.setDate(maxDate.getDate() + 15);
+
+  if (book === "" || issueDate === "" || returnDate === "") {
+    document.getElementById("msg").innerHTML = "Please fill all mandatory details";
+    return;
+  }
+
+  if (ret > maxDate) {
+    document.getElementById("msg").innerHTML = "Return date cannot be greater than 15 days";
+    return;
+  }
+
+  document.getElementById("msg").className = "success";
+  document.getElementById("msg").innerHTML = "Book issued successfully";
+}
+
+function returnBook() {
+  document.getElementById("content").innerHTML = `
+    <h2>Return Book</h2>
+    <input type="text" id="rBook" placeholder="Book Name" onkeyup="returnAuthor()">
+    <input type="text" id="rAuthor" placeholder="Author Name" readonly>
+    <input type="text" id="serial" placeholder="Serial Number">
+    <label>Issue Date</label>
+    <input type="date" id="rIssue" value="2026-05-21" readonly>
+    <label>Return Date</label>
+    <input type="date" id="rReturn" value="2026-06-05">
+    <button onclick="payFine()">Confirm</button>
+    <p id="msg" class="error"></p>
+  `;
+}
+
+function returnAuthor() {
+  document.getElementById("rAuthor").value = "Auto Populated Author";
+}
+
+function payFine() {
+  let book = document.getElementById("rBook").value;
+  let serial = document.getElementById("serial").value;
+
+  if (book === "" || serial === "") {
+    document.getElementById("msg").innerHTML = "Please fill all mandatory details";
+    return;
+  }
+
+  document.getElementById("content").innerHTML = `
+    <h2>Pay Fine</h2>
+    <input type="text" value="${book}" readonly>
+    <input type="text" value="${serial}" readonly>
+    <input type="text" value="Fine Amount: 50" readonly>
+    <label>
+      <input type="checkbox" id="finePaid"> Fine Paid
+    </label>
+    <textarea id="fineRemarks" placeholder="Remarks"></textarea>
+    <button onclick="completeReturn()">Confirm</button>
+    <p id="msg" class="error"></p>
+  `;
+}
+
+function completeReturn() {
+  let paid = document.getElementById("finePaid").checked;
+
+  if (!paid) {
+    document.getElementById("msg").innerHTML = "Please select Fine Paid checkbox";
+    return;
+  }
+
+  document.getElementById("msg").className = "success";
+  document.getElementById("msg").innerHTML = "Book returned successfully";
+}
+
+function maintenance() {
+  document.getElementById("content").innerHTML = `
+    <h2>Maintenance</h2>
+    <button onclick="addMembership()">Add Membership</button>
+    <button onclick="updateMembership()">Update Membership</button>
+    <button onclick="addBook()">Add Book</button>
+    <button onclick="updateBook()">Update Book</button>
+    <button onclick="userManagement()">User Management</button>
+  `;
+}
+
+function addMembership() {
+  document.getElementById("content").innerHTML = `
+    <h2>Add Membership</h2>
+    <input type="text" id="mName" placeholder="Member Name">
+    <input type="email" id="mEmail" placeholder="Email">
+    <input type="text" id="mPhone" placeholder="Phone">
+    <label><input type="radio" name="duration" checked> 6 Months</label>
+    <label><input type="radio" name="duration"> 1 Year</label>
+    <label><input type="radio" name="duration"> 2 Years</label>
+    <br><br>
+    <button onclick="validateMembership()">Confirm</button>
+    <p id="msg" class="error"></p>
+  `;
+}
+
+function validateMembership() {
+  let name = document.getElementById("mName").value;
+  let email = document.getElementById("mEmail").value;
+  let phone = document.getElementById("mPhone").value;
+
+  if (name === "" || email === "" || phone === "") {
+    document.getElementById("msg").innerHTML = "All fields are mandatory";
+    return;
+  }
+
+  document.getElementById("msg").className = "success";
+  document.getElementById("msg").innerHTML = "Membership added successfully";
+}
+
+function updateMembership() {
+  document.getElementById("content").innerHTML = `
+    <h2>Update Membership</h2>
+    <input type="text" id="memNo" placeholder="Membership Number" onkeyup="populateMember()">
+    <input type="text" id="memName" placeholder="Name">
+    <label><input type="radio" name="extend" checked> Extend 6 Months</label>
+    <label><input type="radio" name="extend"> Cancel Membership</label>
+    <br><br>
+    <button onclick="checkMemNo()">Confirm</button>
+    <p id="msg" class="error"></p>
+  `;
+}
+
+function populateMember() {
+  document.getElementById("memName").value = "Auto Populated Member";
+}
+
+function checkMemNo() {
+  if (document.getElementById("memNo").value === "") {
+    document.getElementById("msg").innerHTML = "Membership number is mandatory";
+    return;
+  }
+
+  document.getElementById("msg").className = "success";
+  document.getElementById("msg").innerHTML = "Membership updated successfully";
+}
+
+function addBook() {
+  bookForm("Add Book");
+}
+
+function updateBook() {
+  bookForm("Update Book");
+}
+
+function bookForm(title) {
+  document.getElementById("content").innerHTML = `
+    <h2>${title}</h2>
+    <label><input type="radio" name="type" checked> Book</label>
+    <label><input type="radio" name="type"> Movie</label>
+    <input type="text" id="bName" placeholder="Name">
+    <input type="text" id="bAuthor" placeholder="Author">
+    <input type="text" id="bSerial" placeholder="Serial Number">
+    <button onclick="validateBook()">Confirm</button>
+    <p id="msg" class="error"></p>
+  `;
+}
+
+function validateBook() {
+  let name = document.getElementById("bName").value;
+  let author = document.getElementById("bAuthor").value;
+  let serial = document.getElementById("bSerial").value;
+
+  if (name === "" || author === "" || serial === "") {
+    document.getElementById("msg").innerHTML = "Please enter all details";
+    return;
+  }
+
+  document.getElementById("msg").className = "success";
+  document.getElementById("msg").innerHTML = "Book details saved successfully";
+}
+
+function userManagement() {
+  document.getElementById("content").innerHTML = `
+    <h2>User Management</h2>
+    <label><input type="radio" name="userType" checked> New User</label>
+    <label><input type="radio" name="userType"> Existing User</label>
+    <input type="text" id="uName" placeholder="User Name">
+    <button onclick="validateUser()">Confirm</button>
+    <p id="msg" class="error"></p>
+  `;
+}
+
+function validateUser() {
+  if (document.getElementById("uName").value === "") {
+    document.getElementById("msg").innerHTML = "Name is mandatory";
+    return;
+  }
+
+  document.getElementById("msg").className = "success";
+  document.getElementById("msg").innerHTML = "User saved successfully";
+}
+
+function reports() {
+  document.getElementById("content").innerHTML = `
+    <h2>Reports</h2>
+    <table>
+      <tr>
+        <th>Report Name</th>
+        <th>Status</th>
+      </tr>
+      <tr>
+        <td>Issued Books Report</td>
+        <td>Available</td>
+      </tr>
+      <tr>
+        <td>Membership Report</td>
+        <td>Available</td>
+      </tr>
+    </table>
+  `;
+}
+</script>
+
+</body>
+</html>
